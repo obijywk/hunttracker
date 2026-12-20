@@ -364,6 +364,21 @@ function buildPuzzleDocName(name: string, complete: boolean): string {
   return docName;
 }
 
+function buildDeletedPuzzleDocName(name: string, complete: boolean): string {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = formatter.formatToParts(new Date());
+  const weekday = parts.find(p => p.type === "weekday")?.value;
+  const hour = parts.find(p => p.type === "hour")?.value;
+  const minute = parts.find(p => p.type === "minute")?.value;
+  return `[DO NOT USE; deleted ${weekday} ${hour}:${minute}] ${buildPuzzleDocName(name, complete)}`;
+}
+
 function normalizeStringForChannelName(s: string): string {
   s = emojiUtil.unemojify(s);
   return diacritics.remove(s)
@@ -1466,12 +1481,16 @@ taskQueue.registerHandler("delete_puzzle", async (client, payload) => {
   });
 
   const puzzle = await get(id);
-  const deleteSheetPromise = googleDrive.deleteSheet(puzzle.sheetUrl);
-  const deleteDrawingPromise = googleDrive.deleteDrawing(puzzle.drawingUrl);
+  const deletedDocName = buildDeletedPuzzleDocName(puzzle.name, puzzle.complete);
+  const deleteReason = "Puzzle deleted";
+  const renameSheetPromise = googleDrive.renameAndLockSheet(puzzle.sheetUrl, deletedDocName, deleteReason);
+  const renameDrawingPromise = puzzle.drawingUrl
+    ? googleDrive.renameAndLockDrawing(puzzle.drawingUrl, deletedDocName, deleteReason)
+    : Promise.resolve();
 
   await archiveChannelPromise;
-  await deleteSheetPromise;
-  await deleteDrawingPromise;
+  await renameSheetPromise;
+  await renameDrawingPromise;
 
   await client.query("DELETE FROM activity WHERE puzzle_id = $1", [id]);
   await client.query("DELETE FROM puzzle_tag WHERE puzzle_id = $1", [id]);
