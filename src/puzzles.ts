@@ -1482,10 +1482,9 @@ taskQueue.registerHandler("delete_puzzle", async (client, payload) => {
 
   const puzzle = await get(id);
   const deletedDocName = buildDeletedPuzzleDocName(puzzle.name, puzzle.complete);
-  const deleteReason = "Puzzle deleted";
-  const renameSheetPromise = googleDrive.renameAndLockSheet(puzzle.sheetUrl, deletedDocName, deleteReason);
+  const renameSheetPromise = googleDrive.renameAndLockSheet(puzzle.sheetUrl, deletedDocName, "Puzzle deleted");
   const renameDrawingPromise = puzzle.drawingUrl
-    ? googleDrive.renameAndLockDrawing(puzzle.drawingUrl, deletedDocName, deleteReason)
+    ? googleDrive.renameDrawing(puzzle.drawingUrl, deletedDocName)
     : Promise.resolve();
 
   await archiveChannelPromise;

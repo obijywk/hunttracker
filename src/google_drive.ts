@@ -89,22 +89,6 @@ export async function renameAndLockSheet(url: string, name: string, reason: stri
   });
 }
 
-export async function renameAndLockDrawing(url: string, name: string, reason: string) {
-  const fileId = getDrawingUrlFileId(url);
-  await drive.files.update({
-    fileId,
-    requestBody: {
-      name,
-      contentRestrictions: [
-        {
-          readOnly: true,
-          reason,
-        },
-      ],
-    },
-  });
-}
-
 export async function deleteSheet(url: string) {
   const fileId = getSheetUrlFileId(url);
   await drive.files.delete({ fileId });
