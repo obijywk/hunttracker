@@ -190,11 +190,11 @@ receiver.app.get("/puzzles/data", async (req, res) => {
     location: puzzles.getLocation(p),
   }));
   const getTagOrder = (t: tags.Tag) => {
-    if (t.name.startsWith("in/")) {
+    if (tags.isInTag(t)) {
       return -3;
-    } else if (t.name.startsWith("priority/")) {
+    } else if (tags.isPriorityTag(t)) {
       return -2;
-    } else if (t.name.startsWith("meta/")) {
+    } else if (tags.isMetaTag(t)) {
       return -1;
     } else {
       return 0;
@@ -223,26 +223,24 @@ receiver.app.get("/metas", async (req, res) => {
     return;
   }
   const allPuzzles = await puzzles.list();
-  const metaPrefix = "meta/";
-  const inPrefix = "in/";
   const tagSuffixes: Set<string> = new Set();
   const tagSuffixToMeta: { [key: string]: any } = {};
   const tagSuffixToPuzzles: { [key: string]: any } = {};
   for (const puzzle of allPuzzles) {
     const puzzleData: any = puzzle;
     for (const tag of puzzle.tags) {
-      if (tag.name.startsWith(metaPrefix)) {
-        const tagSuffix = tag.name.substr(metaPrefix.length);
-        tagSuffixes.add(tagSuffix);
-        puzzleData.tagSuffix = tagSuffix;
-        tagSuffixToMeta[tagSuffix] = puzzleData;
-      } else if (tag.name.startsWith(inPrefix)) {
-        const tagSuffix = tag.name.substr(inPrefix.length);
-        tagSuffixes.add(tagSuffix);
-        if (tagSuffix in tagSuffixToPuzzles) {
-          tagSuffixToPuzzles[tagSuffix].push(puzzleData);
+      const metaSuffix = tags.getMetaTagSuffix(tag);
+      const inSuffix = tags.getInTagSuffix(tag);
+      if (metaSuffix !== null) {
+        tagSuffixes.add(metaSuffix);
+        puzzleData.tagSuffix = metaSuffix;
+        tagSuffixToMeta[metaSuffix] = puzzleData;
+      } else if (inSuffix !== null) {
+        tagSuffixes.add(inSuffix);
+        if (inSuffix in tagSuffixToPuzzles) {
+          tagSuffixToPuzzles[inSuffix].push(puzzleData);
         } else {
-          tagSuffixToPuzzles[tagSuffix] = [puzzleData];
+          tagSuffixToPuzzles[inSuffix] = [puzzleData];
         }
       }
     }
@@ -284,7 +282,7 @@ receiver.app.get("/metas", async (req, res) => {
     return a.name < b.name ? -1 : 1;
   };
   for (const meta of metas) {
-    if (meta.tags.filter((t: tags.Tag) => t.name.startsWith(inPrefix)).length === 0) {
+    if (meta.tags.filter(tags.isInTag).length === 0) {
       let order = 0;
       let stack = [meta];
       while (stack.length !== 0) {
@@ -973,7 +971,6 @@ receiver.app.get("/dashboard", async (req, res) => {
   let solvedMetaCount = 0;
   let totalMetaCount = 0;
   const eventChannelTopics = [];
-  const metaPrefix = "meta/";
   const eventTagName = "event";
   for (const puzzle of allPuzzles) {
     const noCount = puzzle.tags.filter(t => t.name === "no-count").length > 0;
@@ -984,7 +981,7 @@ receiver.app.get("/dashboard", async (req, res) => {
       }
     }
     for (const tag of puzzle.tags) {
-      if (tag.name.startsWith(metaPrefix)) {
+      if (tags.isMetaTag(tag)) {
         if (!noCount) {
           totalMetaCount++;
           if (puzzle.complete) {

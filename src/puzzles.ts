@@ -72,11 +72,11 @@ export function isNew(puzzle: Puzzle): boolean {
 
 export function getPriority(puzzle: Puzzle): number {
   for (const tag of puzzle.tags) {
-    if (!tag.name.startsWith("priority/")) {
+    if (!tags.isPriorityTag(tag)) {
       continue;
     }
     try {
-      return parseInt(tag.name.substring("priority/".length));
+      return parseInt(tag.name.substring(tags.PRIORITY_TAG_PREFIX.length));
     } catch {
       continue;
     }
@@ -603,6 +603,41 @@ async function announceSolve(
   }
 }
 
+async function announceSolveToMetas(
+  puzzle: Puzzle, text: string, spoilerText: string) {
+  const metaTagNames = new Set<string>();
+  for (const tag of puzzle.tags) {
+    const suffix = tags.getInTagSuffix(tag);
+    if (suffix !== null) {
+      metaTagNames.add(tags.buildMetaTagName(suffix));
+    }
+  }
+  if (metaTagNames.size === 0) {
+    return;
+  }
+  const metaPuzzlesById = new Map<string, Puzzle>();
+  const metaPuzzleLists = await Promise.all(
+    Array.from(metaTagNames).map(metaTagName =>
+      list({ withTag: metaTagName, excludeComplete: true })));
+  for (const metaPuzzles of metaPuzzleLists) {
+    for (const metaPuzzle of metaPuzzles) {
+      if (metaPuzzle.id !== puzzle.id) {
+        metaPuzzlesById.set(metaPuzzle.id, metaPuzzle);
+      }
+    }
+  }
+  await Promise.all(
+    Array.from(metaPuzzlesById.values()).map(async metaPuzzle => {
+      try {
+        await announceSolve(metaPuzzle.channelName, text, spoilerText);
+      } catch (e) {
+        console.error(
+          `Failed to announce solve of ${puzzle.name} in meta channel #${metaPuzzle.channelName}:`,
+          e);
+      }
+    }));
+}
+
 export async function setTopic(id: string, topic: string): Promise<void> {
   await app.client.conversations.setTopic({
     token: process.env.SLACK_USER_TOKEN,
@@ -926,6 +961,7 @@ app.view("puzzle_record_confirmed_answer_view", async ({ ack, view, body }) => {
       promises.push(announceSolve(
         process.env.SLACK_SOLVE_ANNOUNCEMENT_CHANNEL_NAME, text, spoilerText));
     }
+    promises.push(announceSolveToMetas(puzzle, text, spoilerText));
     promises.push(clearLocation(puzzle));
     promises.push(updateStatusMessage(puzzle));
     await scheduleAutoRegisterPuzzles();

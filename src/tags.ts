@@ -15,6 +15,40 @@ export interface Tag {
   applied?: moment.Moment;
 }
 
+export const IN_TAG_PREFIX = "in/";
+export const META_TAG_PREFIX = "meta/";
+export const PRIORITY_TAG_PREFIX = "priority/";
+
+export function isInTag(tag: Tag): boolean {
+  return tag.name.startsWith(IN_TAG_PREFIX);
+}
+
+export function isMetaTag(tag: Tag): boolean {
+  return tag.name.startsWith(META_TAG_PREFIX);
+}
+
+export function isPriorityTag(tag: Tag): boolean {
+  return tag.name.startsWith(PRIORITY_TAG_PREFIX);
+}
+
+export function getInTagSuffix(tag: Tag): string | null {
+  if (!isInTag(tag) || tag.name.length <= IN_TAG_PREFIX.length) {
+    return null;
+  }
+  return tag.name.substring(IN_TAG_PREFIX.length);
+}
+
+export function getMetaTagSuffix(tag: Tag): string | null {
+  if (!isMetaTag(tag) || tag.name.length <= META_TAG_PREFIX.length) {
+    return null;
+  }
+  return tag.name.substring(META_TAG_PREFIX.length);
+}
+
+export function buildMetaTagName(suffix: string): string {
+  return `${META_TAG_PREFIX}${suffix}`;
+}
+
 export async function list(): Promise<Array<Tag>> {
   const result = await db.query("SELECT id, name FROM tags ORDER BY name ASC");
   return result.rows;
