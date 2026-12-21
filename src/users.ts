@@ -1,3 +1,4 @@
+import * as moment from "moment";
 import { PoolClient, QueryResult } from "pg";
 import { UserChangeEvent } from "@slack/bolt";
 
@@ -17,12 +18,14 @@ export interface User {
   googleActivityPersonName: string;
   googleEmail: string;
   imageUrl: string;
+  // Only present when loaded in the context of a puzzle.
+  latestActivityTimestamp?: moment.Moment;
 }
 
 const ignoredUserIds = new Set(process.env.SLACK_IGNORED_USER_IDS.split(","));
 
 export function rowToUser(row: any): User {
-  return {
+  const user: User = {
     id: row.id,
     name: row.name,
     email: row.email,
@@ -32,6 +35,10 @@ export function rowToUser(row: any): User {
     googleEmail: row.google_email || "",
     imageUrl: row.image_url || "",
   };
+  if (row.latest_activity_timestamp) {
+    user.latestActivityTimestamp = moment.utc(row.latest_activity_timestamp);
+  }
+  return user;
 }
 
 function shouldAcceptMember(member: UserResult): boolean {

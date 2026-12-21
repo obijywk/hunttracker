@@ -280,10 +280,22 @@ div.puzzle-people {
 div.puzzle-people img {
   height: 3vh;
   aspect-ratio: 1 / 1;
+  box-sizing: border-box;
   border-radius: calc(var(--dashboard-radius) * 0.5);
-  padding: 0.1vh;
+  border: 0.25vh solid #2e7d32;
   margin: 0.1vh;
-  background-color: black;
+}
+
+div.puzzle-people img.idle {
+  border: 0.2vh dashed #555;
+  opacity: 0.6;
+  filter: grayscale(60%);
+}
+
+div.puzzle-people img.inactive {
+  border: 0.2vh dotted #555;
+  opacity: 0.3;
+  filter: grayscale(100%);
 }
 
 div.puzzle-people-count {

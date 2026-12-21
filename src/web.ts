@@ -1036,6 +1036,40 @@ receiver.app.get("/dashboard", async (req, res) => {
     return 1;
   });
 
+  const dashboardPuzzles = unsolvedPuzzles.map(puzzle => {
+    const huddleUserIds = new Set(puzzle.huddleUsers.map(u => u.id));
+    const dashboardUsers = puzzle.users
+      .map(user => {
+        const inHuddle = huddleUserIds.has(user.id);
+        const idleMinutes = inHuddle
+          ? 0
+          : user.latestActivityTimestamp
+            ? moment.duration(now.diff(user.latestActivityTimestamp)).asMinutes()
+            : Infinity;
+        let activityClass = "";
+        if (idleMinutes >= 180) {
+          activityClass = "inactive";
+        } else if (idleMinutes >= 60) {
+          activityClass = "idle";
+        }
+        return {
+          ...user,
+          idleMinutes,
+          activityClass,
+        };
+      })
+      .sort((a, b) => {
+        if (a.idleMinutes === b.idleMinutes) {
+          return 0;
+        }
+        return a.idleMinutes - b.idleMinutes;
+      });
+    return {
+      ...puzzle,
+      dashboardUsers,
+    };
+  });
+
   const recentActivity = latestActivity.map(a => {
       const user = userIdToUser.get(a.userId);
       const puzzle = allPuzzles.find(p => p.id === a.puzzleId);
@@ -1080,7 +1114,7 @@ receiver.app.get("/dashboard", async (req, res) => {
     totalMetaCount,
     eventChannelTopics,
     notices,
-    unsolvedPuzzles,
+    unsolvedPuzzles: dashboardPuzzles,
     recentActivity,
   });
 });

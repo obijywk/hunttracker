@@ -80,9 +80,9 @@
             </span>
           </div>
           <div class="puzzle-people">
-            {{#each (cappedUsers users 10)}}
+            {{#each (cappedUsers dashboardUsers 10)}}
             {{#if imageUrl}}
-            <img src="{{imageUrl}}">
+            <img src="{{imageUrl}}" class="{{activityClass}}" title="{{name}}">
             {{/if}}
             {{#if additionalUserCount}}
             <div class="puzzle-people-count">

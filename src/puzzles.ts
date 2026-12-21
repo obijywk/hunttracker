@@ -160,16 +160,17 @@ async function readFromDatabase(options: ReadFromDatabaseOptions): Promise<Array
         SELECT json_agg(row_to_json(users))
         FROM (
           SELECT
-            users.*
+            users.*,
+            activity_latest_for_puzzle_and_user.timestamp AS latest_activity_timestamp
           FROM users
           JOIN puzzle_user ON
             puzzle_user.user_id = users.id
           LEFT JOIN activity_latest_for_puzzle_and_user ON
-            activity_latest_for_puzzle_and_user.user_id = users.id
-          WHERE
-            puzzle_user.puzzle_id = puzzles.id AND
+            activity_latest_for_puzzle_and_user.user_id = users.id AND
             activity_latest_for_puzzle_and_user.puzzle_id = puzzles.id
-          ORDER BY activity_latest_for_puzzle_and_user.timestamp DESC
+          WHERE
+            puzzle_user.puzzle_id = puzzles.id
+          ORDER BY activity_latest_for_puzzle_and_user.timestamp DESC NULLS LAST
         ) AS users
       ) users,
       (
@@ -182,16 +183,17 @@ async function readFromDatabase(options: ReadFromDatabaseOptions): Promise<Array
         SELECT json_agg(row_to_json(users))
         FROM (
           SELECT
-            users.*
+            users.*,
+            activity_latest_for_puzzle_and_user.timestamp AS latest_activity_timestamp
           FROM users
           JOIN puzzle_former_user ON
             puzzle_former_user.user_id = users.id
           LEFT JOIN activity_latest_for_puzzle_and_user ON
-            activity_latest_for_puzzle_and_user.user_id = users.id
-          WHERE
-            puzzle_former_user.puzzle_id = puzzles.id AND
+            activity_latest_for_puzzle_and_user.user_id = users.id AND
             activity_latest_for_puzzle_and_user.puzzle_id = puzzles.id
-          ORDER BY activity_latest_for_puzzle_and_user.timestamp DESC
+          WHERE
+            puzzle_former_user.puzzle_id = puzzles.id
+          ORDER BY activity_latest_for_puzzle_and_user.timestamp DESC NULLS LAST
         ) AS users
       ) former_users,
       (
