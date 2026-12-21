@@ -190,8 +190,18 @@ div.emoji {
 }
 
 img.emoji {
+  height: 1em;
+  width: 1em;
+  margin: 0 0.05em 0 0.1em;
+  vertical-align: -0.1em;
+}
+
+div.puzzle-status-emoji img.emoji,
+span.stat-label img.emoji {
+  height: auto;
   width: 2.25vw;
   margin: 0 auto;
+  vertical-align: middle;
 }
 
 div.puzzle-details {
