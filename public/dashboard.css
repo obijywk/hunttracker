@@ -16,6 +16,7 @@ h2 {
   font-size: 2vh;
   width: 100%;
   height: 2.75vh;
+  flex-shrink: 0;
   border-radius: 0;
   margin: 0 auto;
   font-weight: bold;
@@ -81,6 +82,7 @@ div.events h2 {
 div.events > span {
   font-size: 2.5vh;
   padding: var(--dashboard-radius);
+  flex-shrink: 0;
 }
 
 div.activity {
@@ -304,6 +306,7 @@ div.puzzle-people-count {
 div.activity-item {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   padding: 0.5vh var(--dashboard-radius);
   font-size: 2vh;
 }
